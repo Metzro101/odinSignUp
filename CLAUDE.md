@@ -110,6 +110,32 @@ const transition = reduced ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' 
 
 ---
 
+## Performance Standards
+
+All pages and components must meet these targets (measured via Lighthouse / Core Web Vitals):
+
+| Metric | Target |
+|--------|--------|
+| Largest Contentful Paint (LCP) | ≤ 2.5 s |
+| First Input Delay / INP | ≤ 200 ms |
+| Cumulative Layout Shift (CLS) | ≤ 0.1 |
+| Time to First Byte (TTFB) | ≤ 800 ms |
+| Total bundle size (initial JS) | ≤ 200 KB gzipped |
+
+### General Rules
+
+- **Code-split every route** with `React.lazy` + `<Suspense>`.
+- **Lazy-load images** with `loading="lazy"` and supply `width`/`height` to prevent layout shift.
+- Prefer modern image formats (WebP / AVIF); never ship uncompressed assets.
+- Tree-shake unused MUI components — import from the specific path, not the barrel:
+  ```js
+  import Button from '@mui/material/Button'; // correct
+  import { Button } from '@mui/material';    // avoid
+  ```
+- Memoize expensive computations with `useMemo`; stabilize callbacks with `useCallback` only when passed as props to memoized children.
+
+---
+
 ## 3D Visuals (Three.js — use only when explicitly prompted)
 
 ```
@@ -117,9 +143,13 @@ npm install three @react-three/fiber @react-three/drei
 ```
 
 - Wrap canvas in a dedicated `<SceneName>.jsx` component inside `components/3d/`.
-- Always provide a `<Suspense>` fallback.
-- Lazy-load 3D scenes — never block the main bundle.
-- Cap frame rate for battery/performance: `frameloop="demand"` unless continuous animation needed.
+- Always lazy-load the scene component via `React.lazy` — never block the main bundle.
+- Always provide a `<Suspense>` fallback with a lightweight placeholder.
+- Use `frameloop="demand"` by default; switch to `"always"` only when continuous animation is required.
+- Dispose geometries, materials, and textures on unmount to prevent memory leaks.
+- Compress all 3D assets: use DRACO-compressed `.glb` for meshes, KTX2 for textures.
+- Limit draw calls and polygon count; test performance on a mid-range mobile device.
+- Show a progress indicator (`useProgress` from `@react-three/drei`) while assets load.
 
 ---
 
